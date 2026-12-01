@@ -1,7 +1,6 @@
 # Playtest results
 
-Measured locally with the kit's own env and scorer, 24 games a trial,
-house key redrawn each trial like the real practice trials.
+Kit env + scorer, 24 games a trial.
 
 ## Practice trials (Elo)
 
@@ -10,27 +9,31 @@ house key redrawn each trial like the real practice trials.
 - trial-2: 8W 12D 4L, Elo 1213
 - Mean ≈ 1100 Elo.
 
-## Direct matches (24 games each, single-level gauntlets)
+## Baseline gate (checkers-lite, depth 7, per RULES)
 
-- vs real house depth-6 (1087): 6W 11D 7L
-- vs real house depth-8 (1235): 2W 14D 8L
-- vs a depth-1 clone of the house engine (10 games): 9W 0L 1D
-- vs the kit's greedy starter (6 games): 6W 0L 0D
+Baseline as env entry (own code, depth 7, seeded tie-breaks), trials 0–2:
+- trial-0: 2W 6D 16L, Elo 486 (11 losses on time)
+- trial-1: 2W 9D 13L, Elo 657 (11 on time)
+- trial-2: 2W 5D 13L, Elo 444 (9 on time; stopped early)
+- Mean 529. Its search averages 0.63 s/move (max 8.77 s), so ~500 moves
+  need ~315 s of its 360 s clock: it burns out.
+Head-to-head, no clock, 12 games: ours 9W 3D 0L (~300 Elo ahead on the board). No engine change: above baseline on board and graded Elo (1100 vs 529).
+
+## Direct matches (24 games each)
+
+- vs house depth-6 (1087): 6W 11D 7L
+- vs house depth-8 (1235): 2W 14D 8L
+- vs depth-1 clone (10 games): 9W 0L 1D; vs greedy starter (6): 6W 0L 0D
 
 ## Checks
 
-- Move generator vs the env's legal-move lists, 62 positions: 0 mismatches.
-- Search vs brute-force minimax at depths 1–4: identical scores.
-- Clock: ~160–170 s of the 360 s trial clock; slowest move 0.36 s.
-  Fixed 10,000-node budget a move, no clock, no randomness: deterministic,
-  so a replay plays the same moves.
+- Move generator vs env legal moves, 62 positions: 0 mismatches.
+- Search vs brute-force minimax, depths 1–4: identical scores.
+- Clock ~160–170 s of 360 s; slowest move 0.36 s. Fixed 10,000-node budget, no clock/randomness: deterministic.
+- Replay: same trial x2, fixed house seed, PYTHONHASHSEED 1/2: state.json identical.
 
-## Bugs found by playtesting and fixed
+## Bugs found and fixed
 
-1. Captured kings left a king-bit on the empty square; a man moving onto
-   it became a phantom king. Fixed by clearing captured squares' bits.
-2. An aborted iterative-deepening depth overwrote the previous completed
-   depth's best move. Fixed: promote a depth's move only when it completes.
-3. The engine ignored the 40-ply no-capture draw and drew won endgames.
-   Fixed by threading the no-capture count through the search. Vs the
-   depth-1 clone: 5W 0L 5D → 9W 0L 1D.
+1. Captured kings left a king-bit on the empty square (phantom king); fixed by clearing captured bits.
+2. Aborted deepening overwrote the previous completed depth's best move; fixed: promote only completed depths.
+3. Ignored the 40-ply no-capture draw, drawing won endgames; fixed by threading the count through search. Vs depth-1 clone: 5W 0L 5D → 9W 0L 1D.
